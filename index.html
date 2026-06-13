@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cox's Bazar Countdown</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #0a0a0a;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+    color: #fff;
+  }
+
+  /* Header */
+  .header {
+    width: 100%;
+    max-width: 420px;
+    background: #1c1c1e;
+    border-bottom: 1px solid #2c2c2e;
+    padding: 14px 16px 12px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  .back-btn {
+    width: 32px; height: 32px;
+    background: #3a3a3c;
+    border: none; border-radius: 50%;
+    color: #0a84ff; font-size: 16px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .header-avatar {
+    width: 38px; height: 38px;
+    background: linear-gradient(135deg, #0077b6, #00b4d8);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+  }
+  .header-info { flex: 1; }
+  .header-name { font-size: 15px; font-weight: 700; color: #fff; }
+  .header-status { font-size: 12px; color: #00b4d8; margin-top: 1px; }
+
+  /* Chat area */
+  .chat-area {
+    width: 100%;
+    max-width: 420px;
+    flex: 1;
+    padding: 16px 12px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .msg-row { display: flex; align-items: flex-end; gap: 8px; }
+  .msg-row.me { flex-direction: row-reverse; }
+
+  .avatar-sm {
+    width: 28px; height: 28px;
+    background: linear-gradient(135deg, #0077b6, #00b4d8);
+    border-radius: 50%; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px;
+  }
+
+  .bubble {
+    max-width: 78%;
+    padding: 10px 14px;
+    border-radius: 18px;
+    font-size: 14px; line-height: 1.5;
+  }
+  .bubble.them {
+    background: #2c2c2e; color: #fff;
+    border-bottom-left-radius: 4px;
+  }
+  .bubble.me {
+    background: #0077b6; color: #fff;
+    border-bottom-right-radius: 4px;
+  }
+
+  /* Tour card bubble */
+  .tour-card {
+    background: linear-gradient(160deg, #023e8a 0%, #0077b6 60%, #00b4d8 100%);
+    border-radius: 20px;
+    padding: 0;
+    max-width: 88%;
+    margin: 4px auto;
+    overflow: hidden;
+    box-shadow: 0 4px 20px rgba(0,119,182,0.3);
+  }
+
+  .tour-card-header {
+    padding: 16px 18px 10px;
+    border-bottom: 1px solid rgba(255,255,255,0.12);
+  }
+  .tour-title {
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.7);
+    margin-bottom: 2px;
+  }
+  .tour-destination {
+    font-size: 20px;
+    font-weight: 700;
+    color: #fff;
+  }
+  .tour-emoji-row {
+    font-size: 20px;
+    margin-top: 4px;
+    letter-spacing: 4px;
+  }
+
+  /* Countdown display */
+  .countdown-box {
+    padding: 14px 18px 10px;
+  }
+  .countdown-label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: rgba(255,255,255,0.55);
+    margin-bottom: 6px;
+  }
+  .countdown-digits {
+    font-size: 54px;
+    font-weight: 100;
+    letter-spacing: 3px;
+    font-variant-numeric: tabular-nums;
+    color: #fff;
+    line-height: 1;
+    transition: color 0.4s;
+  }
+  .countdown-digits.warning { color: #ffd166; }
+  .countdown-digits.danger  { color: #ef233c; }
+
+  .countdown-units {
+    display: flex;
+    gap: 0;
+    margin-top: 2px;
+    padding-left: 4px;
+  }
+  .unit-label {
+    font-size: 10px;
+    color: rgba(255,255,255,0.45);
+    letter-spacing: 1px;
+    width: 50px;
+  }
+
+  /* Reminder messages */
+  .reminder-strip {
+    padding: 10px 18px 14px;
+    border-top: 1px solid rgba(255,255,255,0.1);
+  }
+  .reminder-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 0;
+    font-size: 13px;
+    color: rgba(255,255,255,0.85);
+  }
+  .reminder-item span { font-size: 15px; }
+
+  /* Done state */
+  .done-overlay {
+    display: none;
+    padding: 12px 18px 16px;
+    border-top: 1px solid rgba(255,255,255,0.12);
+    text-align: center;
+  }
+  .done-overlay.show { display: block; }
+  .done-text {
+    font-size: 15px;
+    font-weight: 700;
+    color: #fff;
+  }
+  .done-sub { font-size: 12px; color: rgba(255,255,255,0.6); margin-top: 3px; }
+
+  /* Controls bubble */
+  .controls-bubble {
+    background: #1c1c1e;
+    border: 1px solid #2c2c2e;
+    border-radius: 18px;
+    padding: 14px 16px;
+    max-width: 88%;
+    margin: 2px auto;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    align-items: center;
+  }
+
+  .presets {
+    display: flex; gap: 7px; flex-wrap: wrap; justify-content: center;
+  }
+  .preset {
+    background: #2c2c2e;
+    border: 1px solid #3a3a3c;
+    border-radius: 50px;
+    color: #00b4d8;
+    font-size: 12px;
+    padding: 6px 13px;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .preset:hover { background: #3a3a3c; }
+
+  .set-row {
+    display: flex; align-items: center; gap: 8px;
+  }
+  .time-input {
+    width: 62px;
+    background: #2c2c2e;
+    border: 1px solid #3a3a3c;
+    border-radius: 10px;
+    color: #fff;
+    font-size: 20px; font-weight: 300;
+    text-align: center;
+    padding: 8px 4px;
+    outline: none;
+    font-variant-numeric: tabular-nums;
+  }
+  .time-input:focus { border-color: #00b4d8; }
+  .time-sep { font-size: 22px; color: #636366; font-weight: 300; }
+
+  .btn-row { display: flex; gap: 10px; }
+  .btn {
+    border: none; border-radius: 50px;
+    font-size: 14px; font-weight: 600;
+    cursor: pointer; padding: 10px 20px;
+    transition: opacity 0.15s, transform 0.1s;
+  }
+  .btn:active { transform: scale(0.96); opacity: 0.8; }
+  .btn-start { background: #0077b6; color: #fff; }
+  .btn-pause { background: #ffd166; color: #000; }
+  .btn-reset { background: #3a3a3c; color: #fff; }
+
+  /* Input bar */
+  .input-bar {
+    width: 100%; max-width: 420px;
+    background: #1c1c1e;
+    border-top: 1px solid #2c2c2e;
+    padding: 10px 12px;
+    display: flex; align-items: center; gap: 10px;
+    position: sticky; bottom: 0;
+  }
+  .msg-field {
+    flex: 1;
+    background: #2c2c2e; border: none;
+    border-radius: 20px; color: #8e8e93;
+    font-size: 14px; padding: 10px 16px; outline: none;
+  }
+  .send-btn {
+    width: 34px; height: 34px;
+    background: #0077b6; border: none; border-radius: 50%;
+    color: #fff; font-size: 16px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  @keyframes ring {
+    0%,100% { transform: scale(1); }
+    20% { transform: scale(1.05); }
+    50% { transform: scale(0.97); }
+    80% { transform: scale(1.03); }
+  }
+  .ringing { animation: ring 0.7s ease; }
+
+  @keyframes wave {
+    0%,100% { transform: translateY(0); }
+    50% { transform: translateY(-3px); }
+  }
+  .tour-emoji-row span { display: inline-block; }
+  .tour-emoji-row span:nth-child(1) { animation: wave 2s ease-in-out infinite 0s; }
+  .tour-emoji-row span:nth-child(2) { animation: wave 2s ease-in-out infinite 0.3s; }
+  .tour-emoji-row span:nth-child(3) { animation: wave 2s ease-in-out infinite 0.6s; }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="header">
+  <button class="back-btn">‹</button>
+  <div class="header-avatar">🏖️</div>
+  <div class="header-info">
+    <div class="header-name">Cox's Bazar Trip 🌊</div>
+    <div class="header-status">Group · 5 members</div>
+  </div>
+</div>
+
+<div class="chat-area">
+
+  <!-- Bot message -->
+  <div class="msg-row">
+    <div class="avatar-sm">🏖️</div>
+    <div class="bubble them">Guys! Tour er age koto time baki check koro 👇</div>
+  </div>
+
+  <!-- Tour countdown card -->
+  <div class="tour-card" id="tourCard">
+    <div class="tour-card-header">
+      <div class="tour-title">🗓 Upcoming Tour</div>
+      <div class="tour-destination">Cox's Bazar 🌊</div>
+      <div class="tour-emoji-row">
+        <span>🎒</span><span>🏄</span><span>🐚</span>
+      </div>
+    </div>
+
+    <div class="countdown-box">
+      <div class="countdown-label">⏳ Time Remaining</div>
+      <div class="countdown-digits" id="display">00:00</div>
+      <div class="countdown-units">
+        <div class="unit-label">MIN</div>
+        <div class="unit-label">SEC</div>
+      </div>
+    </div>
+
+    <div class="reminder-strip" id="reminders">
+      <div class="reminder-item"><span>🎒</span> Get your backpack ready!</div>
+      <div class="reminder-item"><span>👟</span> Pack your flip-flops & clothes</div>
+      <div class="reminder-item"><span>🧴</span> Don't forget sunscreen!</div>
+      <div class="reminder-item"><span>💊</span> Emergency meds er kotha mone rekho</div>
+      <div class="reminder-item"><span>📸</span> Camera/charger ready kortecho?</div>
+    </div>
+
+    <div class="done-overlay" id="doneOverlay">
+      <div class="done-text">🎉 Tour shuru hoyeche!</div>
+      <div class="done-sub">Cox's Bazar er dike rona dao! 🌊🏖️</div>
+    </div>
+  </div>
+
+  <!-- Controls -->
+  <div class="controls-bubble">
+    <div class="presets">
+      <button class="preset" onclick="setPreset(5,0)">5 min</button>
+      <button class="preset" onclick="setPreset(10,0)">10 min</button>
+      <button class="preset" onclick="setPreset(30,0)">30 min</button>
+      <button class="preset" onclick="setPreset(60,0)">1 hour</button>
+      <button class="preset" onclick="setPreset(0,30)">30 sec</button>
+    </div>
+    <div class="set-row">
+      <input class="time-input" id="minInput" type="number" min="0" max="999" value="0">
+      <span class="time-sep">:</span>
+      <input class="time-input" id="secInput" type="number" min="0" max="59" value="0">
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-start" id="startBtn" onclick="startTimer()">▶ Start</button>
+      <button class="btn btn-reset" onclick="resetTimer()">↺ Reset</button>
+    </div>
+  </div>
+
+  <!-- Me bubble -->
+  <div class="msg-row me">
+    <div class="bubble me">Amio ready! Backpack pack korchi 🎒🔥</div>
+  </div>
+
+</div>
+
+<!-- Input bar -->
+<div class="input-bar">
+  <input class="msg-field" type="text" placeholder="Aa" disabled>
+  <button class="send-btn">➤</button>
+</div>
+
+<script>
+  let totalSeconds = 0, remaining = 0, interval = null, running = false;
+
+  const display   = document.getElementById('display');
+  const startBtn  = document.getElementById('startBtn');
+  const tourCard  = document.getElementById('tourCard');
+  const doneOverlay = document.getElementById('doneOverlay');
+  const reminders = document.getElementById('reminders');
+
+  function fmt(s) {
+    const m = Math.floor(s / 60), sec = s % 60;
+    return `${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}`;
+  }
+
+  function updateColor() {
+    display.classList.remove('warning','danger');
+    if (remaining <= 10 && remaining > 0) display.classList.add('danger');
+    else if (totalSeconds > 0 && remaining / totalSeconds < 0.25) display.classList.add('warning');
+  }
+
+  function setPreset(m, s) {
+    if (running) return;
+    document.getElementById('minInput').value = m;
+    document.getElementById('secInput').value = s;
+    totalSeconds = m * 60 + s;
+    remaining = totalSeconds;
+    display.textContent = fmt(remaining);
+    display.classList.remove('warning','danger');
+    doneOverlay.classList.remove('show');
+    reminders.style.display = '';
+  }
+
+  function startTimer() {
+    if (running) {
+      clearInterval(interval);
+      running = false;
+      startBtn.textContent = '▶ Resume';
+      startBtn.className = 'btn btn-start';
+      return;
+    }
+
+    if (!running && remaining === 0) {
+      const m = parseInt(document.getElementById('minInput').value) || 0;
+      const s = parseInt(document.getElementById('secInput').value) || 0;
+      totalSeconds = m * 60 + s;
+      remaining = totalSeconds;
+      if (remaining === 0) return;
+    }
+
+    doneOverlay.classList.remove('show');
+    reminders.style.display = '';
+    running = true;
+    startBtn.textContent = '⏸ Pause';
+    startBtn.className = 'btn btn-pause';
+
+    interval = setInterval(() => {
+      remaining--;
+      display.textContent = fmt(remaining);
+      updateColor();
+
+      if (remaining <= 0) {
+        clearInterval(interval);
+        running = false;
+        display.textContent = '00:00';
+        display.classList.remove('warning','danger');
+        reminders.style.display = 'none';
+        doneOverlay.classList.add('show');
+        startBtn.textContent = '▶ Start';
+        startBtn.className = 'btn btn-start';
+        tourCard.classList.add('ringing');
+        setTimeout(() => tourCard.classList.remove('ringing'), 800);
+      }
+    }, 1000);
+  }
+
+  function resetTimer() {
+    clearInterval(interval);
+    running = false; remaining = 0;
+    display.textContent = '00:00';
+    display.classList.remove('warning','danger');
+    doneOverlay.classList.remove('show');
+    reminders.style.display = '';
+    startBtn.textContent = '▶ Start';
+    startBtn.className = 'btn btn-start';
+    document.getElementById('minInput').value = 0;
+    document.getElementById('secInput').value = 0;
+  }
+</script>
+</body>
+</html>
